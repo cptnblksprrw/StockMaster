@@ -40,6 +40,17 @@
       </aside>
 
       <div class="details-container">
+        <% if (error) { %>
+          <p class="alert alert-danger" role="alert"><%= error %></p>
+        <% } %>
+        <% if (!item) { %>
+          <h2>Scan Item</h2>
+          <form action="/scan-item" method="POST">
+            <label for="page-barcode">Barcode:</label>
+            <input id="page-barcode" name="barcode" type="text" required autofocus />
+            <button type="submit">Look up item</button>
+          </form>
+        <% } else { %>
         <!-- Top Section: Name and Image -->
         <div class="name-and-image">
           <div class="name">
@@ -90,6 +101,7 @@
       
 
         <a href="/inventory" class="button">Back to Inventory</a>
+        <% } %>
       </div>
     </div>
 
@@ -99,6 +111,7 @@
     <!-- Scan Item Modal -->
     <%- include('partials/scan-item') %>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.0/dist/JsBarcode.all.min.js"></script>
+    <% if (item) { %>
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         JsBarcode("#barcode-<%= item._id %>", "<%= item.barcode %>", {
@@ -115,6 +128,7 @@
         sendToPrinter("<%= item.barcode %>");
       });
     </script>
+    <% } %>
     <script src="/js/details-handlers.js"></script>
     <script src="https://qajavascriptsdktests.azurewebsites.net/JavaScript/dymo.connect.framework.js"></script>
     <script>

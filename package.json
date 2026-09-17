@@ -4,7 +4,12 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "start-dev": "nodemon app.js"
+    "start-dev": "nodemon app.js",
+    "test": "node --test tests/unit/*.test.js tests/views/*.test.js tests/integration/*.test.js",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:views": "node --test tests/views/*.test.js",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "test:browser": "node --test tests/browser/*.test.js"
   },
   "author": "",
   "license": "ISC",
@@ -19,6 +24,7 @@
     "nodemon": "^3.1.7"
   },
   "devDependencies": {
-    "kill-port": "^2.0.1"
+    "kill-port": "^2.0.1",
+    "supertest": "^7.2.2"
   }
 }

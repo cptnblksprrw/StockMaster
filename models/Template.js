@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { buildItemName } = require('../lib/inventory-values');
 
 const templateSchema = new mongoose.Schema({
   manufacturer: { type: String, required: true },
@@ -14,10 +15,10 @@ const templateSchema = new mongoose.Schema({
   price: { type: Number, required: true },
   image: { type: String, default: null },
   itemCount: { type: Number, default: 0 }, // Tracks items created from this template
-});
+}, { timestamps: true });
 
-templateSchema.pre('save', function (next) {
-    this.name = `${this.manufacturer || ''} ${this.style || ''} ${this.colour || ''}`.trim();
+templateSchema.pre('validate', function (next) {
+    this.name = buildItemName(this);
     next();
 });
 

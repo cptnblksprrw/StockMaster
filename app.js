@@ -6,6 +6,8 @@ const path = require("path");
 const Item = require("./models/Item");
 const Group = require("./models/Group");
 const Template = require("./models/Template");
+const createScanRouter = require("./routes/scan");
+const { buildItemName, parseGenerationQuantity } = require("./lib/inventory-values");
 const JsBarcode = require("jsbarcode");
 const app = express();
 const { ObjectId } = require('mongodb');
@@ -225,8 +227,10 @@ app.post("/create", upload.single('image'), async (req, res) => {
     const db = client.db(process.env.DB_NAME);
 
     if (isTemplate) {
+      const now = new Date();
       // Create a template
       const template = new Template({
+        name: buildItemName({ manufacturer, style, colour }),
         manufacturer,
         colour,
         style, 
@@ -238,6 +242,8 @@ app.post("/create", upload.single('image'), async (req, res) => {
         description,
         price,
         image: imagePath,
+        createdAt: now,
+        updatedAt: now,
       });
       const result = await db.collection('templates').insertOne(template);
 
@@ -251,9 +257,11 @@ app.post("/create", upload.single('image'), async (req, res) => {
       await client.close();
       
     } else {
+      const now = new Date();
       // Create an item
       const barcode = `BC${Date.now()}`; // Generate a unique barcode
       const item = new Item({
+        name: buildItemName({ manufacturer, style, colour }),
         manufacturer,
         colour,
         style,
@@ -265,7 +273,9 @@ app.post("/create", upload.single('image'), async (req, res) => {
         description,
         price,
         barcode,
-        image: imagePath
+        image: imagePath,
+        createdAt: now,
+        updatedAt: now,
       });
       const result = await db.collection('items').insertOne(item);
 
@@ -289,7 +299,11 @@ app.post("/create", upload.single('image'), async (req, res) => {
 
 app.post("/templates/:templateId/generate-items", async (req, res) => {
   const { templateId } = req.params;
-  const { quantity } = req.body;
+  const quantity = parseGenerationQuantity(req.body.quantity);
+
+  if (quantity === null) {
+    return res.status(400).send("Quantity must be a positive whole number");
+  }
 
   const template = await Template.findById(templateId);
   if (!template) return res.status(404).send("Template not found");
@@ -315,7 +329,7 @@ app.post("/templates/:templateId/generate-items", async (req, res) => {
     await item.save();
   }
 
-  template.itemCount += parseInt(quantity, 10);
+  template.itemCount += quantity;
   await template.save();
 
   res.redirect("/inventory");
@@ -398,26 +412,7 @@ app.post('/item/:id/availability', async (req, res) => {
 });
 
 
-// Scan Item Page
-app.get("/scan-item", (req, res) => {
-  res.render("scan-item", { item: null, error: null });
-});
-
-// Handle Barcode Scan Submission
-app.post("/scan-item", async (req, res) => {
-  const { barcode } = req.body;
-   
-  try {
-    const item = await Item.findOne({ barcode });
-    if (!item) {
-      res.render("scan-item", { item: null, error: "Item not found." });
-    } else {
-      res.render("scan-item", { item, error: null });
-    }
-  } catch (err) {
-    res.status(500).send("Error scanning item.");
-  }
-});
+app.use(createScanRouter({ Item }));
 
 // Route to render the create group page
 app.get("/create-group", async (req, res) => {
